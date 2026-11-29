@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Лаборатория случая</title>
+<style>
+:root{--ink:#1f2a37;--mute:#5f6b7a;--line:#cfd8e3;--panel:#fff;--bg:#eef1f5;--blue:#1565a7;--blue-d:#0f4d80;--soft:#e8f0f8;--gold:#f2b632;--teal:#2e8b6e;--red:#c8473f}
+*{box-sizing:border-box}
+body{margin:0;font:19px/1.45 "PT Sans",Verdana,"Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh}
+header{background:var(--blue-d);color:#fff;padding:8px 18px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+header b{font-size:21px}
+header span{font-size:15px;opacity:.85}
+nav{background:#fff;border-bottom:1px solid var(--line);display:flex;overflow-x:auto;padding:0 10px}
+nav button{background:none;color:var(--ink);border:0;border-bottom:4px solid transparent;border-radius:0;padding:9px 13px;font-size:16px;white-space:nowrap;font-weight:400}
+nav button:hover{background:var(--soft)}
+nav button[aria-current="page"]{border-bottom-color:var(--blue);color:var(--blue-d);font-weight:700}
+nav button.done::after{content:" ✓";color:var(--teal)}
+button{font:inherit;font-size:17px;border:1px solid var(--blue-d);border-radius:4px;padding:8px 16px;background:var(--blue);color:#fff;cursor:pointer}
+button:hover{background:var(--blue-d)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button.alt,button.alt:hover{background:#fff;color:var(--blue-d);border-color:#9fb3c8}
+button.alt:hover{background:var(--soft)}
+button.gold,button.gold:hover{background:#fff4d9;color:var(--ink);border-color:#c8921a}
+button.gold:hover{background:#ffeab3}
+main{max-width:1180px;margin:0 auto;padding:14px 14px 30px}
+.screen{display:none}.screen.on{display:block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:14px 20px;margin-bottom:12px}
+h1,h2,h3{margin:.1em 0 .5em;line-height:1.25}
+h2{font-size:25px;text-align:center}
+h3{font-size:20px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:12px;margin-bottom:12px}
+.mute{color:var(--mute);font-size:15px}
+.hide{display:none!important}
+.big{font-size:27px;font-weight:700}
+.center{text-align:center}.row.center{justify-content:center}
+.task{font-size:26px}.huge{font-size:64px;font-weight:700;margin:.2em 0;color:var(--blue-d)}
+table.rules{font-size:26px}table.rules th,table.rules td{padding:8px 22px;width:auto}
+
+/* маршрут */
+#maphead{background:#fff;border:1px solid var(--line);border-bottom:0;padding:12px 20px}
+#maphead h1{font-size:28px;color:var(--blue-d);margin:0}
+#maphead p{margin:4px 0 0}
+#map{position:relative;height:min(54vh,480px);min-height:340px;border:1px solid var(--line);background-color:#fff;background-image:linear-gradient(#dce7f2 1px,transparent 1px),linear-gradient(90deg,#dce7f2 1px,transparent 1px);background-size:24px 24px}
+#map svg.road{position:absolute;inset:0;width:100%;height:100%}
+.stop,.stop:hover{position:absolute;transform:translate(-50%,-31px);width:150px;padding:0;border:0;background:none;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:6px;font-size:17px}
+.stop i{font-style:normal;font-size:24px;font-weight:700;width:62px;height:62px;border-radius:50%;background:#fff;color:var(--blue-d);border:4px solid var(--blue);display:grid;place-items:center}
+.stop span{background:#fff;border:1px solid var(--line);border-radius:3px;padding:3px 8px}
+.stop:hover i{background:var(--soft)}
+.stop.done i{background:var(--blue);color:#fff}
+
+/* монета */
+.coinbox{perspective:700px;display:grid;place-items:center;height:150px;background:#f6f8fb;border:1px solid var(--line)}
+.coin{width:120px;height:120px;position:relative;transform-style:preserve-3d;transition:transform 1.4s cubic-bezier(.2,.7,.3,1)}
+.coin div{position:absolute;inset:0;border-radius:50%;display:grid;place-items:center;backface-visibility:hidden;-webkit-backface-visibility:hidden;font-weight:700;font-size:24px;border:7px double #7d6420;background:#e3c15c;color:#3d3008}
+.coin div+div{transform:rotateY(180deg);background:#cdd2d9;border-color:#6b7480;color:#232a33}
+
+/* кубики */
+.dicebox{display:flex;justify-content:center;gap:90px;height:210px;align-items:center;perspective:900px;background:#f6f8fb;border:1px solid var(--line)}
+.tilt{width:120px;height:120px;transform-style:preserve-3d;transform:rotateX(-14deg) rotateY(-16deg)}
+.die{width:120px;height:120px;position:relative;transform-style:preserve-3d;transition:transform 2.8s cubic-bezier(.15,.65,.25,1)}
+.face{position:absolute;inset:0;border-radius:14px;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:14px;border:2px solid rgba(0,0,0,.25)}
+.face b{width:20px;height:20px;border-radius:50%;place-self:center}
+.da .face{background:#2367a8}.da .face b{background:#fff}
+.db .face{background:#f2c14e}.db .face b{background:#1f2a37}
+
+
+.hist{display:flex;align-items:flex-end;gap:6px;height:250px;padding-top:26px;border-bottom:2px solid var(--ink)}
+.hcol{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;position:relative;text-align:center}
+.hcol .v{font-size:14px;color:var(--mute)}
+.hcol .h{background:var(--teal);transition:height .1s linear}
+.hcol.t .h{background:var(--red)}
+.hlab{display:flex;gap:6px}.hlab span{flex:1;text-align:center;font-weight:700}
+
+table{border-collapse:collapse;margin:auto}
+td,th{border:1px solid #9fb0c3;width:52px;height:38px;text-align:center}
+th{background:var(--soft)}
+td.t{background:#f6d5d2}td.c{background:#d6ece4}
+td.last{outline:4px solid var(--ink);outline-offset:-4px;font-weight:700}
+
+button.sum{min-width:56px;background:#d6ece4;color:var(--ink);border-color:var(--teal)}
+button.sum[aria-pressed="true"]{background:var(--red);color:#fff;border-color:#8f2c26}
+.chip{display:inline-block;padding:2px 10px;border:1px solid var(--line);border-radius:3px;background:#f6f8fb;margin:3px;font-size:17px}
+
+
+/* бутерброд */
+#kitchen{position:relative;height:320px;background:linear-gradient(#f6f8fb 86%,#b9a58c 86%);border:1px solid var(--line);overflow:hidden}
+#table{position:absolute;left:0;width:42%;top:110px;height:16px;background:#7d5b3c}
+#leg{position:absolute;left:34%;top:126px;width:16px;bottom:14%;background:#7d5b3c}
+.toast{position:absolute;width:110px;height:24px;left:calc(42% - 120px);top:86px;border-radius:5px;background:#c18a47;border-top:9px solid #f6d84f}
+@media (max-width:700px){.bar{grid-template-columns:1fr}.stop,.stop:hover{width:76px;font-size:12px}.stop i{width:48px;height:48px;font-size:19px;margin-top:7px}.dicebox{gap:50px}td,th{width:40px}}
+@media (prefers-reduced-motion:reduce){*{transition-duration:.01s!important}}
+.scroll{overflow-x:auto}
+table.series{width:100%;margin:14px 0;font-size:23px}table.series th,table.series td{width:auto;padding:8px 10px}table.series th{font-size:17px}
+table.series td:last-child{font-weight:700}
+.tally{display:flex;gap:12px;justify-content:center;margin-bottom:12px}
+.tally div{border:1px solid var(--line);background:#f6f8fb;padding:8px 26px;text-align:center;min-width:190px}
+.tally strong{display:block;font-size:38px;color:var(--blue-d)}
+table.series tbody th{background:#f6f8fb}table.series tr.new td,table.series tr.new th{background:#fff4d9}
+#coinres{margin:.3em 0;white-space:pre-wrap}#s2 .tally div{min-width:110px}
+</style>
+</head>
+<body>
+<header><b>Лаборатория случая</b><span>Вероятность и статистика · 8 класс</span></header>
+<nav aria-label="Задания"><button data-go="home" aria-current="page">Маршрут</button><button data-go="s1">1. Спор учёного</button><button data-go="s2">2. Монеты</button><button data-go="s3">3. Игра в кубики</button><button data-go="s4">4. Много бросков</button><button data-go="s5">5. Бутерброд</button></nav>
+<main>
+
+<section class="screen on" id="home">
+  <div id="maphead"><h1>Можно ли предсказать случай?</h1></div>
+  <div id="map">
+    <svg class="road" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      <polyline points="12,70 31,34 50,68 69,32 87,66" fill="none" stroke="#1565a7" stroke-width="3" stroke-dasharray="10 7" vector-effect="non-scaling-stroke"/>
+    </svg>
+    <button class="stop" style="left:12%;top:70%" data-go="s1"><i>1</i><span>Спор учёного</span></button>
+    <button class="stop" style="left:31%;top:34%" data-go="s2"><i>2</i><span>Монеты</span></button>
+    <button class="stop" style="left:50%;top:68%" data-go="s3"><i>3</i><span>Игра в кубики</span></button>
+    <button class="stop" style="left:69%;top:32%" data-go="s4"><i>4</i><span>Много бросков</span></button>
+    <button class="stop" style="left:87%;top:66%" data-go="s5"><i>5</i><span>Бутерброд</span></button>
+  </div>
+  <p class="row" style="justify-content:center"><button class="alt" id="newlesson">Очистить результаты</button></p>
+</section>
+
+<section class="screen" id="s1">
+  <div class="card"><h2>Задача Даламбера</h2>
+    <p class="center task">Монету бросают два раза.<br>Вероятность, что орёл выпадет хотя бы раз?</p>
+    <p class="row center big"><span class="chip">О</span><span class="chip">РО</span><span class="chip">РР</span></p>
+    <p class="center huge">2/3 ?</p>
+  </div>
+</section>
+
+<section class="screen" id="s2">
+  <div class="card center"><h2>Монета</h2>
+    <div class="coinbox"><div class="coin" id="coin"><div>ОРЁЛ</div><div>РЕШКА</div></div></div>
+    <p class="big" id="coinres" aria-live="polite">&nbsp;</p>
+    <div class="tally"><div>О<strong id="c0">0</strong></div><div>РО<strong id="c1">0</strong></div><div>РР<strong id="c2">0</strong></div></div>
+    <div class="row center"><button id="coin1">1 игра</button><button class="alt" data-coin="10">10 игр</button><button class="alt" data-coin="100">100 игр</button><button class="alt" data-coin="1000">1000 игр</button><button class="alt" data-coin="10000">10 000 игр</button><button class="alt" id="coinreset">Очистить</button></div>
+    <div class="scroll"><table class="series"><thead><tr><th>Игр</th><th>Орёл хотя бы раз</th><th>В процентах</th></tr></thead><tbody id="coinrows"><tr data-n="10"><th>10</th><td>—</td><td>—</td></tr><tr data-n="100"><th>100</th><td>—</td><td>—</td></tr><tr data-n="1000"><th>1 000</th><td>—</td><td>—</td></tr><tr data-n="10000"><th>10 000</th><td>—</td><td>—</td></tr></tbody></table></div>
+    <p class="row center"><button class="alt" id="coinreveal">2/3 или 3/4?</button></p>
+    <div id="coinwhy" class="hide">
+      <p class="row center big"><span class="chip">ОО</span><span class="chip">ОР</span><span class="chip">РО</span><span class="chip">РР</span></p>
+      <p class="big">3/4 = 75%</p>
+    </div>
+  </div>
+</section>
+
+<section class="screen" id="s3">
+  <div class="card"><h2>Игра с двумя кубиками</h2>
+    <table class="rules"><tr><th>Учитель</th><td class="t">5, 6, 7, 8</td></tr><tr><th>Класс</th><td class="c">2, 3, 4, 9, 10, 11, 12</td></tr></table>
+  </div>
+  <div class="card center">
+    <div class="dicebox"><div class="tilt"><div class="die da" id="da"></div></div><div class="tilt"><div class="die db" id="db"></div></div></div>
+    <p class="big" id="roll" aria-live="polite">&nbsp;</p>
+    <p><button class="big" id="throw">Бросить кубики</button></p>
+    <p class="big">Учитель <span id="sct" style="color:var(--red)">0</span> : <span id="scc" style="color:var(--teal)">0</span> Класс</p>
+    <div id="history"></div>
+    <p><button class="alt" id="gamereset">Сбросить счёт</button></p>
+  </div>
+  <div class="card">
+    <button class="alt" id="mapbtn">Таблица исходов</button>
+    <div id="tablewrap" class="hide"><p class="center"><span style="color:#2367a8">■</span> строки &nbsp; <span style="color:#d29b16">■</span> столбцы</p><div id="t36" style="overflow-x:auto"></div></div>
+  </div>
+</section>
+
+<section class="screen" id="s4">
+  <div class="card"><h2>Много бросков</h2>
+    <p class="center"><b>Суммы учителя</b></p>
+    <div class="row center" id="sums"></div>
+    <p class="row center"><button class="alt" id="orig">Первые правила</button></p>
+  </div>
+  <div class="card">
+    <div class="row center"><button class="alt" data-dice="10">10 бросков</button><button class="alt" data-dice="100">100 бросков</button><button class="alt" data-dice="1000">1000 бросков</button><button class="alt" data-dice="10000">10 000 бросков</button><button class="alt" id="dicereset">Очистить</button></div>
+    <div id="histwrap" class="hide"><div class="hist" id="hist"></div><div class="hlab" id="hlab"></div></div>
+    <div class="scroll"><table class="series"><thead><tr><th>Бросков</th><th>Победы учителя</th><th>Победы класса</th></tr></thead><tbody id="dicerows"><tr data-n="10"><th>10</th><td>—</td><td>—</td></tr><tr data-n="100"><th>100</th><td>—</td><td>—</td></tr><tr data-n="1000"><th>1 000</th><td>—</td><td>—</td></tr><tr data-n="10000"><th>10 000</th><td>—</td><td>—</td></tr></tbody></table></div>
+  </div>
+</section>
+
+<section class="screen" id="s5">
+  <div class="card"><h2>Бутерброд падает со стола</h2>
+    <p class="row center"><button class="alt" data-show="real">Данные опыта</button></p>
+    <div id="real" class="hide center">
+      <p>Опыт британских школьников, 2001 г.</p>
+      <p class="big">Маслом вниз: 6101 из 9821 ≈ 62%</p>
+    </div>
+  </div>
+  <div class="card"><h2>Модель по данным опыта</h2>
+    <div id="kitchen"><div id="table"></div><div id="leg"></div><div class="toast" id="toast"></div></div>
+    <p class="big center" id="toastres" aria-live="polite">&nbsp;</p>
+    <div class="tally"><div>Маслом вниз<strong id="ndown">0</strong></div><div>Маслом вверх<strong id="nup">0</strong></div></div>
+    <p class="row center"><button id="drop">Уронить 1 раз</button></p>
+    <div class="row center"><button class="alt" data-toast="10">10 раз</button><button class="alt" data-toast="100">100 раз</button><button class="alt" data-toast="1000">1000 раз</button><button class="alt" data-toast="10000">10 000 раз</button><button class="alt" id="toastreset">Очистить</button></div>
+    <div class="scroll"><table class="series"><thead><tr><th>Падений</th><th>Маслом вниз</th><th>Маслом вверх</th></tr></thead><tbody id="toastrows"><tr data-n="10"><th>10</th><td>—</td><td>—</td></tr><tr data-n="100"><th>100</th><td>—</td><td>—</td></tr><tr data-n="1000"><th>1 000</th><td>—</td><td>—</td></tr><tr data-n="10000"><th>10 000</th><td>—</td><td>—</td></tr></tbody></table></div>
+    <p class="mute">Данные: R. A. J. Matthews, School Science Review, 2001, 83 (302).</p>
+  </div>
+</section>
+</main>
+
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const pct=(a,b)=>(100*a/b).toFixed(b>=1000?1:0).replace('.',',')+'%';
+const num=n=>n.toLocaleString('ru-RU');
+const rnd=n=>Math.floor(Math.random()*n);
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+
+let current='home';
+function go(id){
+  if(current!=='home' && current!==id) $$('[data-go="'+current+'"]').forEach(e=>e.classList.add('done'));
+  current=id;
+  $$('.screen').forEach(s=>s.classList.toggle('on',s.id===id));
+  $$('nav button').forEach(b=>b.dataset.go===id?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  scrollTo(0,0);
+}
+$$('[data-go]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go)));
+$$('[data-show]').forEach(b=>b.addEventListener('click',()=>$('#'+b.dataset.show).classList.remove('hide')));
+$('#newlesson').addEventListener('click',()=>{if(confirm('Стереть все результаты?'))location.reload();});
+
+/* таблица: у каждой длины серии своя строка; повторный запуск заменяет её */
+function setRow(id,n,cells){
+  $$('#'+id+' tr').forEach(r=>r.classList.remove('new'));
+  const row=$(`#${id} tr[data-n="${n}"]`); row.classList.add('new');
+  [...row.cells].slice(1).forEach((td,i)=>td.textContent=cells[i]);
+}
+function clearRows(id){$$('#'+id+' tr').forEach(r=>{r.classList.remove('new');[...r.cells].slice(1).forEach(td=>td.textContent='—');});}
+
+/* монета */
+let coinAngle=0,coinRun=0;
+const flip=()=>Math.random()<.5;               // true = орёл
+const playOne=()=>flip()?0:(flip()?1:2);       // О, РО, РР
+const NAMES=['О','РО','РР'];
+const coinButtons=()=>[$('#coin1'),...$$('[data-coin]')];
+function spin(heads,ms,turns){
+  coinAngle=Math.ceil(coinAngle/360)*360+360*turns+(heads?0:180);
+  $('#coin').style.transitionDuration=ms+'ms';
+  $('#coin').style.transform=`rotateY(${coinAngle}deg)`;
+  return wait(ms+40);
+}
+const coinTally=c=>c.forEach((v,i)=>$('#c'+i).textContent=num(v));
+$('#coin1').addEventListener('click',async()=>{
+  const run=++coinRun,res=$('#coinres'); coinButtons().forEach(b=>b.disabled=true);
+  res.innerHTML='&nbsp;'; coinTally([0,0,0]);
+  const a=flip(); await spin(a,1400,4); if(run!==coinRun)return;
+  let k=0;
+  if(!a){res.textContent='Р';await wait(700);const b=flip();await spin(b,1400,4);if(run!==coinRun)return;k=b?1:2;}
+  res.textContent=NAMES[k]; coinTally([+(k===0),+(k===1),+(k===2)]);
+  coinButtons().forEach(b=>b.disabled=false);
+});
+/* серия: 10 игр показываем все по очереди; в длинных сериях монета крутится, а счётчики считают все игры */
+$$('[data-coin]').forEach(btn=>btn.addEventListener('click',async()=>{
+  const run=++coinRun,n=+btn.dataset.coin,res=$('#coinres'); coinButtons().forEach(b=>b.disabled=true);
+  const games=Array.from({length:n},playOne), c=[0,0,0], steps=n===10?10:25, ms=n===10?260:110;
+  res.innerHTML='&nbsp;'; coinTally(c);
+  let done=0; const seen=[];
+  for(let i=1;i<=steps;i++){
+    const upto=Math.round(n*i/steps), last=games[upto-1];
+    await spin(last!==2,ms,1); if(run!==coinRun)return;   // в РР последний бросок — решка
+    while(done<upto)c[games[done++]]++;
+    coinTally(c);
+    if(n===10){seen.push(NAMES[last]);res.textContent=seen.join('  ');}
+  }
+  setRow('coinrows',n,[`${num(c[0]+c[1])} из ${num(n)}`,pct(c[0]+c[1],n)]);
+  coinButtons().forEach(b=>b.disabled=false);
+}));
+$('#coinreset').addEventListener('click',()=>{coinRun++;coinTally([0,0,0]);clearRows('coinrows');$('#coinres').innerHTML='&nbsp;';coinButtons().forEach(b=>b.disabled=false);});
+$('#coinreveal').addEventListener('click',()=>$('#coinwhy').classList.remove('hide'));
+
+/* кубики */
+const PIPS={1:[5],2:[1,9],3:[1,5,9],4:[1,3,7,9],5:[1,3,5,7,9],6:[1,3,4,6,7,9]};
+const PLACE={1:'rotateY(0deg)',6:'rotateY(180deg)',2:'rotateY(90deg)',5:'rotateY(-90deg)',3:'rotateX(90deg)',4:'rotateX(-90deg)'};
+const SHOW={1:[0,0],6:[0,180],2:[0,-90],5:[0,90],3:[-90,0],4:[90,0]};
+const ang={da:[0,0],db:[0,0]};
+['da','db'].forEach(id=>{
+  $('#'+id).innerHTML=[1,2,3,4,5,6].map(v=>`<div class="face" style="transform:${PLACE[v]} translateZ(60px)">${PIPS[v].map(p=>`<b style="grid-area:${Math.ceil(p/3)}/${(p-1)%3+1}"></b>`).join('')}</div>`).join('');
+});
+function turn(id,v){
+  ang[id]=ang[id].map((a,i)=>(Math.ceil(a/360)+2+rnd(2))*360+SHOW[v][i]);
+  $('#'+id).style.transform=`rotateX(${ang[id][0]}deg) rotateY(${ang[id][1]}deg)`;
+}
+const FIRST=[5,6,7,8];
+let score=[0,0],lastRoll=null,gameRun=0;
+$('#throw').addEventListener('click',()=>{
+  const a=rnd(6)+1,b=rnd(6)+1,run=gameRun; $('#throw').disabled=true; $('#roll').innerHTML='&nbsp;';
+  turn('da',a); turn('db',b);
+  setTimeout(()=>{
+    if(run!==gameRun)return;
+    const s=a+b,t=FIRST.includes(s); score[t?0:1]++; lastRoll=[a,b];
+    $('#roll').textContent=`${a} + ${b} = ${s}`;
+    $('#sct').textContent=score[0];$('#scc').textContent=score[1];
+    $('#history').insertAdjacentHTML('beforeend',`<span class="chip">(${a}; ${b}) → ${s}</span>`);
+    $('#throw').disabled=false; table36();
+  },2900);
+});
+$('#gamereset').addEventListener('click',()=>{gameRun++;score=[0,0];lastRoll=null;$('#sct').textContent=$('#scc').textContent=0;$('#history').innerHTML='';$('#roll').innerHTML='&nbsp;';$('#throw').disabled=false;table36();});
+function table36(){
+  let h='<table><tr><th>+</th>'+[1,2,3,4,5,6].map(i=>`<th>${i}</th>`).join('')+'</tr>';
+  for(let a=1;a<=6;a++){h+=`<tr><th>${a}</th>`;for(let b=1;b<=6;b++){const last=lastRoll&&lastRoll[0]===a&&lastRoll[1]===b;h+=`<td class="${FIRST.includes(a+b)?'t':'c'}${last?' last':''}">${a+b}</td>`;}h+='</tr>';}
+  $('#t36').innerHTML=h+'</table>';
+}
+$('#mapbtn').addEventListener('click',()=>$('#tablewrap').classList.toggle('hide'));
+
+/* много бросков */
+let mine=new Set(FIRST);
+let diceRun=0;
+const diceButtons=()=>$$('[data-dice]');
+function diceZero(){diceRun++;clearRows('dicerows');$('#histwrap').classList.add('hide');diceButtons().forEach(b=>b.disabled=false);}
+function sumsDraw(){
+  $('#sums').innerHTML=[...Array(11)].map((_,i)=>`<button class="sum" aria-pressed="${mine.has(i+2)}" data-s="${i+2}">${i+2}</button>`).join('');
+}
+$('#sums').addEventListener('click',e=>{const s=+e.target.dataset.s;if(!s)return;mine.has(s)?mine.delete(s):mine.add(s);sumsDraw();diceZero();$('#sums [data-s="'+s+'"]').focus();});
+$('#orig').addEventListener('click',()=>{mine=new Set(FIRST);sumsDraw();diceZero();});
+diceButtons().forEach(btn=>btn.addEventListener('click',async()=>{
+  const run=++diceRun,n=+btn.dataset.dice; diceButtons().forEach(b=>b.disabled=true);
+  const rolls=Array.from({length:n},()=>rnd(6)+rnd(6)+2), total=Array(13).fill(0), c=Array(13).fill(0);
+  rolls.forEach(s=>total[s]++);
+  const max=Math.max(...total)*1.05, steps=n===10?10:30, ms=n===10?260:100;
+  $('#histwrap').classList.remove('hide');
+  $('#hist').innerHTML=c.slice(2).map((_,i)=>`<div class="hcol ${mine.has(i+2)?'t':''}"><span class="v">0</span><div class="h" style="height:0"></div></div>`).join('');
+  $('#hlab').innerHTML=c.slice(2).map((_,i)=>`<span>${i+2}</span>`).join('');
+  const cols=$$('#hist .hcol'); let done=0;
+  for(let i=1;i<=steps;i++){
+    await wait(ms); if(run!==diceRun)return;
+    while(done<Math.round(n*i/steps))c[rolls[done++]]++;
+    cols.forEach((col,k)=>{col.firstChild.textContent=num(c[k+2]);col.lastChild.style.height=100*c[k+2]/max+'%';});
+  }
+  const wins=rolls.filter(s=>mine.has(s)).length;
+  setRow('dicerows',n,[pct(wins,n),pct(n-wins,n)]);
+  diceButtons().forEach(b=>b.disabled=false);
+}));
+$('#dicereset').addEventListener('click',diceZero);
+
+/* бутерброд: модель с частотой из опыта */
+const P=6101/9821; let toastRun=0;
+const dropButtons=()=>[$('#drop'),...$$('[data-toast]')];
+function tally(d,u){$('#ndown').textContent=num(d);$('#nup').textContent=num(u);}
+function clearToasts(){$$('.toast.copy').forEach(e=>e.remove());$('#toast').style.visibility='';$('#toast').getAnimations().forEach(a=>a.cancel());}
+function fall(el,down,ms,shift){
+  const floor=$('#kitchen').clientHeight*.86-86-33, k=Math.min(1,$('#kitchen').clientWidth/700);
+  el.animate([{transform:'translate(0,0) rotate(0deg)'},{transform:`translate(${80*k}px,0) rotate(8deg)`,offset:.3},{transform:`translate(${150*k}px,60px) rotate(75deg)`,offset:.55},{transform:`translate(${(210+shift)*k}px,${floor}px) rotate(${down?180:360}deg)`}],{duration:ms,easing:'ease-in',fill:'forwards'});
+}
+/* n = 1 — медленно; серия — быстрый поток. При больших n на экране часть бутербродов, счётчики считают все. */
+async function dropSeries(n){
+  const run=++toastRun; dropButtons().forEach(b=>b.disabled=true);
+  clearToasts(); tally(0,0); $('#toastres').innerHTML='&nbsp;';
+  const outcomes=Array.from({length:n},()=>Math.random()<P);
+  if(n===1){
+    fall($('#toast'),outcomes[0],2600,0); await wait(2650); if(run!==toastRun)return;
+    tally(+outcomes[0],+!outcomes[0]); $('#toastres').textContent=outcomes[0]?'Маслом вниз':'Маслом вверх';
+  }else{
+    const shown=n<=10?n:(n<=100?30:45), gap=n<=10?300:(n<=100?110:80), time=n<=10?650:550;
+    let counted=0,down=0,landed=0; $('#toast').style.visibility='hidden';
+    const jobs=[];
+    for(let i=0;i<shown;i++){
+      const el=document.createElement('div'); el.className='toast copy'; $('#kitchen').appendChild(el);
+      fall(el,outcomes[Math.floor(i*n/shown)],time,rnd(200)-60);
+      jobs.push(wait(time).then(()=>{
+        if(run!==toastRun)return;
+        const upto=Math.round(n*(++landed)/shown);
+        for(;counted<upto;counted++) if(outcomes[counted])down++;
+        tally(down,counted-down);
+      }));
+      await wait(gap); if(run!==toastRun)return;
+    }
+    await Promise.all(jobs); if(run!==toastRun)return;
+    setRow('toastrows',n,[`${num(down)} (${pct(down,n)})`,`${num(n-down)} (${pct(n-down,n)})`]);
+  }
+  dropButtons().forEach(b=>b.disabled=false);
+}
+$('#drop').addEventListener('click',()=>dropSeries(1));
+$$('[data-toast]').forEach(b=>b.addEventListener('click',()=>dropSeries(+b.dataset.toast)));
+$('#toastreset').addEventListener('click',()=>{toastRun++;clearToasts();tally(0,0);clearRows('toastrows');$('#toastres').innerHTML='&nbsp;';dropButtons().forEach(b=>b.disabled=false);});
+
+sumsDraw();table36();
+</script>
+</body>
+</html>
