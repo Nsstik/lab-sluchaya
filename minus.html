@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Башня</title>
+<style>
+:root{--ink:#1f2a37;--mute:#5f6b7a;--line:#cfd8e3;--bg:#eef1f5;--blue:#1565a7;--blue-d:#0f4d80;--soft:#e8f0f8;--gold:#f2b632;--teal:#2e8b6e;--red:#c8473f}
+*{box-sizing:border-box}
+body{margin:0;font:20px/1.45 "PT Sans",Verdana,"Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh}
+header{background:var(--blue-d);color:#fff;padding:8px 18px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+header b{font-size:21px}header span{font-size:15px;opacity:.85}
+nav{background:#fff;border-bottom:1px solid var(--line);display:flex;overflow-x:auto;padding:0 10px;align-items:center}
+nav button{background:none;color:var(--ink);border:0;border-bottom:4px solid transparent;border-radius:0;padding:9px 12px;font-size:16px;white-space:nowrap}
+nav button:hover{background:var(--soft)}
+nav button[aria-current="page"]{border-bottom-color:var(--blue);color:var(--blue-d);font-weight:700}
+nav i{font-style:normal;font-weight:700;color:var(--mute);font-size:14px;padding:0 8px 0 14px;border-left:1px solid var(--line);margin-left:8px}
+nav i:first-child{border:0;margin:0;padding-left:4px}
+button{font:inherit;font-size:17px;border:1px solid var(--blue-d);border-radius:4px;padding:8px 16px;background:var(--blue);color:#fff;cursor:pointer}
+button:hover{background:var(--blue-d)}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button.alt,button.alt:hover{background:#fff;color:var(--blue-d);border-color:#9fb3c8}
+button.alt:hover{background:var(--soft)}
+main{max-width:1180px;margin:0 auto;padding:14px}
+.screen{display:none}.screen.on{display:block}
+.card{background:#fff;border:1px solid var(--line);border-radius:4px;padding:14px 20px;margin-bottom:12px}
+h2{font-size:25px;text-align:center;margin:.1em 0 .6em}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.center{justify-content:center;text-align:center}
+.big{font-size:28px;font-weight:700}.huge{font-size:72px;font-weight:700;line-height:1;color:var(--blue-d)}
+.hide{display:none!important}
+.mute{color:var(--mute);font-size:15px}
+
+/* лифт */
+.liftwrap{display:grid;grid-template-columns:minmax(230px,300px) 1fr;gap:18px}
+.shaft{position:relative;height:528px;border:2px solid var(--ink);background:linear-gradient(#e9f3fb 0 288px,#c9b79a 288px)}
+.shaft .fl{position:absolute;left:0;right:0;height:48px;border-bottom:1px solid #9fb0c3;display:flex;align-items:center}
+.shaft .fl b{width:58px;text-align:center;font-size:22px}
+.shaft .fl.zero{border-bottom:4px solid var(--ink)}
+.car{position:absolute;left:66px;width:150px;height:44px;background:var(--gold);border:3px solid var(--ink);border-radius:4px;transition:top .7s ease-in-out;display:grid;place-items:center;font-weight:700;font-size:22px}
+.floornow{font-size:30px}
+.panel{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;max-width:460px}
+.panel button{padding:8px 0}
+.moves{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.route{background:#f6f8fb;border:1px solid var(--line);padding:10px 14px;margin:8px 0}
+.arrow{display:inline-block;background:#fff;border:2px solid var(--ink);border-radius:4px;padding:0 10px;margin:2px 3px;font-weight:700}
+.arrow.done{background:var(--soft)}
+
+/* списки заданий */
+.task{display:flex;gap:12px;align-items:baseline;padding:9px 0;border-bottom:1px solid var(--line)}
+.task:last-child{border:0}
+.task .n{font-weight:700;color:var(--blue-d);min-width:32px}
+.task .q{flex:1}
+.task button{padding:4px 12px;font-size:15px}
+.ans{font-weight:700;color:var(--teal);min-width:110px}
+
+table{border-collapse:collapse}
+td,th{border:1px solid #9fb0c3;padding:6px 14px;text-align:center}
+th{background:var(--soft)}
+table.code{margin:8px auto;font-size:22px}
+table.code td{width:62px;font-size:26px;font-weight:700}
+.sorted td:first-child{text-align:left}
+
+.duel{display:flex;gap:24px;justify-content:center;margin:16px 0}
+.duel div{width:42%;max-width:340px;border:3px solid var(--line);border-radius:6px;padding:30px 0;font-size:70px;font-weight:700;text-align:center;background:#fff}
+.duel div small{display:block;font-size:20px;font-weight:400;color:var(--mute);margin-top:10px;height:28px}
+.duel div.win{border-color:var(--teal);background:#e3f4ee}
+.numline{position:relative;height:120px;margin:20px 10px}
+.numline .axis{position:absolute;left:0;right:0;top:60px;height:3px;background:var(--ink)}
+.numline button.pt{position:absolute;top:46px;transform:translateX(-50%);width:34px;height:34px;padding:0;border-radius:50%;background:#fff;color:var(--ink);border:2px solid var(--ink);font-size:13px;font-weight:700}
+.numline button.pt.sel{background:var(--gold)}
+.numline button.pt.zero{border-width:4px}
+.numline .brace{position:absolute;top:34px;height:8px;border:3px solid var(--red);border-bottom:0;border-radius:4px 4px 0 0}
+@media (max-width:760px){.liftwrap{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><b>Башня</b><span>Математика · 6 класс</span></header>
+<nav aria-label="Задания">
+<i>Урок 1</i>
+<button data-go="lift" aria-current="page">Лифт</button>
+<button data-go="heights">Высоты и температуры</button>
+<button data-go="duel">Кто выше?</button>
+<button data-go="errors">Найди ошибку</button>
+<button data-go="stars">Звёздочки</button>
+<i>Урок 2</i>
+<button data-go="quest">Квест</button>
+<button data-go="module">Расстояние до нуля</button>
+<button data-go="check">Проверь себя</button>
+</nav>
+<main>
+
+<section class="screen on" id="lift">
+  <div class="card">
+    <div class="liftwrap">
+      <div class="shaft" id="shaft"><div class="car" id="car">0</div></div>
+      <div>
+        <p class="center">Этаж</p>
+        <p class="center huge" id="now">0</p>
+        <p class="mute center" id="hint">&nbsp;</p>
+        <h3 style="margin:14px 0 6px">Кнопки лифта</h3>
+        <div class="panel" id="panel"></div>
+        <h3 style="margin:14px 0 6px">Двигаться</h3>
+        <div class="moves" id="moves"></div>
+        <h3 style="margin:14px 0 6px">Маршруты</h3>
+        <div class="moves" id="routes"></div>
+        <div class="route hide" id="routebox">
+          <div id="routesteps"></div>
+          <p style="margin:8px 0 0"><button id="step">Шаг</button> <button class="alt" id="routereset">Сначала</button></p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="screen" id="heights">
+  <div class="cols card">
+    <h2>Высоты</h2>
+    <div class="sorted" id="h1"></div>
+    <p class="row center"><button class="alt" data-sort="h1">Расставить по порядку</button></p>
+  </div>
+  <div class="card">
+    <h2>Температура утром (пример)</h2>
+    <div class="sorted" id="h2"></div>
+    <p class="row center"><button class="alt" data-sort="h2">Расставить по порядку</button></p>
+  </div>
+</section>
+
+<section class="screen" id="duel">
+  <div class="card">
+    <h2>Какое число выше?</h2>
+    <p class="mute center" id="duelno">&nbsp;</p>
+    <div class="duel"><div id="dl"></div><div id="dr"></div></div>
+    <p class="row center"><button id="duelshow">Показать</button><button class="alt" id="duelnext">Следующая пара</button><button class="alt" id="duelreset">Сначала</button></p>
+  </div>
+</section>
+
+<section class="screen" id="errors">
+  <div class="card"><h2>Найди ошибку</h2><div id="errlist"></div></div>
+</section>
+
+<section class="screen" id="stars">
+  <div class="card"><h2>Задания со звёздочкой ★</h2><div id="starlist"></div></div>
+</section>
+
+<section class="screen" id="quest">
+  <div class="card"><h2>Квест: ключ от подвала</h2>
+    <p class="center big" style="margin:0">Решите задания, найдите буквы по таблице и составьте слово.</p>
+    <table class="code" id="codetable"></table>
+  </div>
+  <div class="card"><div id="questlist"></div>
+    <p class="row center" style="margin-top:12px"><button id="word">Показать слово</button><span class="big" id="wordout"></span></p>
+  </div>
+  <div class="card"><h2>★ Для тех, кто успел</h2><div id="questbonus"></div></div>
+</section>
+
+<section class="screen" id="module">
+  <div class="card"><h2>Расстояние до нуля</h2>
+    <div class="numline" id="numline"><div class="axis"></div></div>
+    <p class="center big" id="distout">&nbsp;</p>
+  </div>
+  <div class="card"><div id="modlist"></div></div>
+</section>
+
+<section class="screen" id="check">
+  <div class="card"><h2>Проверь себя</h2><div id="checklist"></div></div>
+</section>
+
+</main>
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const M='−';                                   // настоящий знак минус
+const fmt=n=>(n<0?M:'')+Math.abs(n);
+
+function go(id){
+  $$('.screen').forEach(s=>s.classList.toggle('on',s.id===id));
+  $$('nav button').forEach(b=>b.dataset.go===id?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  scrollTo(0,0);
+}
+$$('nav button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go)));
+
+/* список заданий с кнопкой «Ответ» */
+function taskList(el,items,start=1,mark=''){
+  el.innerHTML=items.map((t,i)=>`<div class="task"><span class="n">${mark||start+i}${mark?'':'.'}</span><span class="q">${t.q}</span><span class="ans" data-a="${t.a}"></span>${t.a?'<button class="alt">Ответ</button>':''}</div>`).join('');
+  el.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{
+    const a=b.parentElement.querySelector('.ans'); const open=a.textContent!=='';
+    a.textContent=open?'':a.dataset.a; b.textContent=open?'Ответ':'Скрыть';
+  }));
+}
+
+/* ---------- лифт ---------- */
+const LO=-5,HI=5,FH=48;
+let floor=0,locked=false,route=null,rstep=0;
+const ROUTES=[
+  {start:3,steps:[-2,-3]},
+  {start:1,steps:[-4,2]},
+  {start:2,steps:[-4,1,-3]},
+  {start:-2,steps:[5,-4,-3]},
+  {start:0,steps:[-5,3,1,-4]},
+  {start:4,steps:[-6,-2,1]}
+];
+(function build(){
+  const sh=$('#shaft');
+  for(let f=HI;f>=LO;f--){
+    const d=document.createElement('div'); d.className='fl'+(f===0?' zero':''); d.style.top=(HI-f)*FH+'px';
+    d.innerHTML=`<b>${fmt(f)}</b>`; sh.insertBefore(d,$('#car'));
+  }
+  $('#panel').innerHTML=[5,4,3,2,1,0,-1,-2,-3,-4,-5].map(f=>`<button class="alt" data-f="${f}">${fmt(f)}</button>`).join('');
+  $('#moves').innerHTML=[1,2,3,4,5,6].map(n=>`<button class="alt" data-m="${n}">▲ ${n}</button>`).join('')+'<span style="width:12px"></span>'+[1,2,3,4,5,6].map(n=>`<button class="alt" data-m="${-n}">▼ ${n}</button>`).join('');
+  $('#routes').innerHTML=ROUTES.map((r,i)=>`<button class="alt" data-r="${i}">${i+1}</button>`).join('')+'<button class="alt" id="free">Свободно</button>';
+})();
+function place(f,animate=true){
+  floor=f; const car=$('#car'); car.style.transition=animate?'':'none';
+  car.style.top=((HI-f)*FH+2)+'px'; car.textContent=fmt(f); $('#now').textContent=fmt(f);
+  refreshButtons();
+}
+function refreshButtons(){
+  $$('[data-m]').forEach(b=>{const t=floor+ +b.dataset.m; b.disabled=locked||route||t<LO||t>HI;});
+  $$('#panel button').forEach(b=>b.disabled=locked||!!route);
+}
+function move(to){
+  if(locked) return; locked=true; refreshButtons(); place(to);
+  setTimeout(()=>{locked=false;refreshButtons();},750);
+}
+$('#panel').addEventListener('click',e=>{const f=e.target.dataset.f; if(f!==undefined) move(+f);});
+$('#moves').addEventListener('click',e=>{const m=e.target.dataset.m; if(m!==undefined) move(floor+ +m);});
+
+function showRoute(){
+  const r=ROUTES[route];
+  $('#routesteps').innerHTML=`<b>Старт: ${fmt(r.start)} этаж</b><br>`+r.steps.map((s,i)=>`<span class="arrow${i<rstep?' done':''}">${s>0?'▲':'▼'} ${Math.abs(s)}</span>`).join('');
+  $('#step').disabled=locked||rstep>=r.steps.length;
+  $('#hint').textContent=rstep>=r.steps.length?'Маршрут закончен':' ';
+}
+$('#routes').addEventListener('click',e=>{
+  if(e.target.id==='free'){ route=null; rstep=0; $('#routebox').classList.add('hide'); $('#hint').innerHTML='&nbsp;'; refreshButtons(); return; }
+  const i=e.target.dataset.r; if(i===undefined) return;
+  route=+i; rstep=0; $('#routebox').classList.remove('hide'); place(ROUTES[route].start,false); showRoute();
+});
+$('#step').addEventListener('click',()=>{
+  const r=ROUTES[route]; if(rstep>=r.steps.length||locked) return;
+  const to=floor+r.steps[rstep]; rstep++; move(to); showRoute(); setTimeout(showRoute,760);
+});
+$('#routereset').addEventListener('click',()=>{ if(route===null) return; rstep=0; place(ROUTES[route].start,false); showRoute(); });
+place(0,false);
+
+/* ---------- высоты и температуры ---------- */
+const H={
+  h1:[['Эверест','+8849 м',8849],['Эльбрус','+5642 м',5642],['Уровень моря','0 м',0],['Мёртвое море','≈ −430 м',-430],['Марианская впадина','≈ −11 000 м',-11000]],
+  h2:[['Якутск','−38°',-38],['Новосибирск','−21°',-21],['Москва','−5°',-5],['Сочи','+6°',6]]
+};
+const shuf=a=>{const b=[...a];for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;};
+const hstate={};
+function drawH(id,list){
+  $('#'+id).innerHTML='<table style="width:100%">'+list.map(r=>`<tr><td>${r[0]}</td><td><b>${r[1].replace('-',M)}</b></td></tr>`).join('')+'</table>';
+}
+['h1','h2'].forEach(id=>{ hstate[id]=shuf(H[id]); drawH(id,hstate[id]); });
+$$('[data-sort]').forEach(b=>b.addEventListener('click',()=>{
+  const id=b.dataset.sort, sorted=[...H[id]].sort((a,c)=>a[2]-c[2]);
+  const isSorted=JSON.stringify(hstate[id])===JSON.stringify(sorted);
+  hstate[id]=isSorted?shuf(H[id]):sorted; drawH(id,hstate[id]); b.textContent=isSorted?'Расставить по порядку':'Перемешать';
+}));
+
+/* ---------- кто выше ---------- */
+const PAIRS=[[-2,-5],[3,-7],[-1,0],[-10,-9],[-30,-3],[0,-8],[-12,5],[-100,-99]];
+let di=0,dshown=false;
+function duelDraw(){
+  const [a,b]=PAIRS[di]; $('#dl').innerHTML=`${fmt(a)}<small>&nbsp;</small>`; $('#dr').innerHTML=`${fmt(b)}<small>&nbsp;</small>`;
+  $('#dl').classList.remove('win'); $('#dr').classList.remove('win');
+  $('#duelno').textContent=`${di+1} из ${PAIRS.length}`; dshown=false; $('#duelnext').disabled=di>=PAIRS.length-1;
+}
+$('#duelshow').addEventListener('click',()=>{
+  const [a,b]=PAIRS[di]; const w=a>b?'#dl':'#dr';
+  $(w).classList.add('win'); $(w).querySelector('small').textContent='выше';
+});
+$('#duelnext').addEventListener('click',()=>{di++;duelDraw();});
+$('#duelreset').addEventListener('click',()=>{di=0;duelDraw();});
+duelDraw();
+
+/* ---------- найди ошибку ---------- */
+taskList($('#errlist'),[
+  {q:`«${fmt(-7)} > ${fmt(-2)}, потому что 7 > 2»`,a:`${fmt(-7)} < ${fmt(-2)}: −7 ниже`},
+  {q:'«Самое маленькое число — это 0»',a:'Есть числа ниже нуля'},
+  {q:`«${fmt(-3)} и 3 — это одно и то же число»`,a:'Это разные числа'},
+  {q:'«Чем больше число после минуса, тем число больше»',a:'Наоборот: ниже'}
+]);
+
+/* ---------- звёздочки ---------- */
+taskList($('#starlist'),[
+  {q:`Сколько целых чисел между ${fmt(-3)} и 4?`,a:'6'},
+  {q:`Какое число на 3 ниже ${fmt(-1)}? А на 3 выше?`,a:`${fmt(-4)} и 2`},
+  {q:'Какие числа находятся на расстоянии 3 от нуля?',a:`3 и ${fmt(-3)}`},
+  {q:'Какое самое маленькое целое число? Есть ли оно?',a:'Самого маленького нет'},
+  {q:`Придумай свою башню: что может быть на этажах ${fmt(-1)}, ${fmt(-2)}, ${fmt(-3)}?`,a:''}
+],1,'★');
+
+/* ---------- квест ---------- */
+const CODE={'-5':'Р','-4':'О','-3':'А','-2':'Е','-1':'Д','0':'Л','1':'Ь','2':'Н','3':'П','4':'К','5':'В'};
+const KEYS=[-5,-4,-3,-2,-1,0,1,2,3,4,5];
+$('#codetable').innerHTML='<tr>'+KEYS.map(k=>`<th>${fmt(k)}</th>`).join('')+'</tr><tr>'+KEYS.map(k=>`<td>${CODE[k]}</td>`).join('')+'</tr>';
+const QUEST=[
+  {q:'Лифт стоял на 1-м этаже и поднялся на 2 этажа. На каком он этаже?',a:3},
+  {q:'Утром было +2°. К вечеру температура упала на 6 градусов. Сколько градусов стало?',a:-4},
+  {q:'Найдите наибольшее отрицательное целое число.',a:-1},
+  {q:`На башне найдите число, которое так же далеко от нуля, как ${fmt(-5)}, но выше нуля.`,a:5},
+  {q:`Найдите наименьшее из чисел: 2; ${fmt(-3)}; 0; ${fmt(-1)}.`,a:-3},
+  {q:`Какое целое число находится между ${fmt(-1)} и 1?`,a:0}
+];
+taskList($('#questlist'),QUEST.map(t=>({q:t.q,a:fmt(t.a)})));
+const WORD=QUEST.map(t=>CODE[t.a]).join('');
+$('#word').addEventListener('click',()=>{$('#wordout').textContent=$('#wordout').textContent?'':WORD;});
+taskList($('#questbonus'),[
+  {q:`Сколько целых чисел между ${fmt(-3)} и 4?`,a:'6'},
+  {q:`Придумай задачу для шифровки, ответ в которой ${fmt(-2)}.`,a:''}
+],1,'★');
+
+/* ---------- расстояние до нуля ---------- */
+(function(){
+  const nl=$('#numline'),R=8,span=100/(2*R+2);
+  for(let n=-R;n<=R;n++){
+    const b=document.createElement('button'); b.className='pt'+(n===0?' zero':''); b.textContent=fmt(n);
+    b.style.left=(50+n*span)+'%'; b.dataset.n=n; nl.appendChild(b);
+  }
+  nl.addEventListener('click',e=>{
+    const n=e.target.dataset.n; if(n===undefined) return;
+    $$('#numline .pt').forEach(p=>p.classList.toggle('sel',p===e.target));
+    $$('#numline .brace').forEach(x=>x.remove());
+    const v=+n, br=document.createElement('div'); br.className='brace';
+    br.style.left=(50+Math.min(0,v)*span)+'%'; br.style.width=Math.abs(v)*span+'%'; nl.appendChild(br);
+    $('#distout').textContent=`${fmt(v)} → до нуля ${Math.abs(v)}`;
+  });
+})();
+taskList($('#modlist'),[
+  {q:`Чему равно расстояние от ${fmt(-4)} до нуля?`,a:'4'},
+  {q:'Чему равно расстояние от 3 до нуля?',a:'3'},
+  {q:'Какие два числа находятся на расстоянии 6 от нуля?',a:`6 и ${fmt(-6)}`},
+  {q:`Какое число дальше от нуля: ${fmt(-3)} или 2?`,a:`${fmt(-3)}`},
+  {q:'Чему равно расстояние от 0 до нуля?',a:'0'}
+]);
+
+/* ---------- проверь себя ---------- */
+taskList($('#checklist'),[
+  {q:`Сравните: ${fmt(-8)} и ${fmt(-3)}.`,a:`${fmt(-8)} < ${fmt(-3)}`},
+  {q:`Расставьте по возрастанию: 2; ${fmt(-5)}; 0; ${fmt(-1)}; ${fmt(-7)}.`,a:`${fmt(-7)}; ${fmt(-5)}; ${fmt(-1)}; 0; 2`},
+  {q:`Найдите число на 4 ниже 1.`,a:fmt(-3)},
+  {q:`Сколько целых чисел между ${fmt(-2)} и 3?`,a:'4'},
+  {q:`Найдите число, которое на 5 ниже нуля, и число на 5 выше нуля.`,a:`${fmt(-5)} и 5`},
+  {q:'Какое число дальше от нуля: −9 или 6?'.replace('−',M),a:`${fmt(-9)}`}
+]);
+</script>
+</body>
+</html>
